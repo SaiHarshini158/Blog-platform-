@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Saved Stories — {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="container-narrow bookmarks-page">
+  <div class="page-header">
+    <div>
+      <h1>Saved Stories</h1>
+      <p class="muted">Your personal reading list.</p>
+    </div>
+  </div>
+
+  {% if posts %}
+    <div class="post-list">
+      {% for post in posts %}
+        <article class="post-card">
+          <div class="post-card-body">
+            <div class="post-meta">
+              <a href="{{ url_for('blog.author_profile', username=post.author.username) }}" class="author-chip">
+                <span class="avatar avatar-xs" style="background: {{ post.author.avatar_color }}">{{ post.author.initials }}</span>
+                <span>{{ post.author.display_name }}</span>
+              </a>
+              <span class="meta-dot">·</span>
+              <time datetime="{{ post.created_at.isoformat() }}">{{ post.created_at|datefmt }}</time>
+              <span class="meta-dot">·</span>
+              <span>{{ post.content|reading_time }} min read</span>
+            </div>
+            <h3 class="post-card-title">
+              <a href="{{ url_for('blog.post_detail', slug=post.slug) }}">{{ post.title }}</a>
+            </h3>
+            {% if post.summary %}
+              <p class="post-card-summary">{{ post.summary }}</p>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No saved stories yet</h3>
+      <p>Click "Save" on any story to keep it in your reading list.</p>
+      <a href="{{ url_for('blog.index') }}" class="btn btn-primary btn-sm">Explore stories</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

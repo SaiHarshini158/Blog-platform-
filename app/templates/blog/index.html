@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}
+  {% if active_tag %}#{{ active_tag.name }} — {{ site_name }}{% elif query_text %}Search: {{ query_text }} — {{ site_name }}{% else %}{{ site_name }} — Stories & Ideas{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if not query_text and not active_tag and pagination.page == 1 %}
+<section class="hero">
+  <div class="container hero-inner">
+    <span class="eyebrow">Independent Publishing</span>
+    <h1>Stories, deep dives, and honest engineering notes.</h1>
+    <p class="hero-subtitle">Write in clean Markdown, organize with topics, and share ideas in an uncluttered editorial reading experience.</p>
+    <div class="hero-actions">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('blog.create_post') }}" class="btn btn-primary">Write a story</a>
+        <a href="{{ url_for('blog.dashboard') }}" class="btn btn-ghost">Go to dashboard</a>
+      {% else %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Start writing</a>
+        <a href="#feed" class="btn btn-ghost">Browse stories</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="container feed-layout" id="feed">
+  <div class="feed-main">
+    <div class="feed-toolbar">
+      <div class="feed-heading">
+        {% if active_tag %}
+          <h2>Topic: <span class="highlight">#{{ active_tag.name }}</span></h2>
+          <a href="{{ url_for('blog.index') }}" class="clear-link">Clear filter</a>
+        {% elif query_text %}
+          <h2>Results for "<span class="highlight">{{ query_text }}</span>"</h2>
+          <a href="{{ url_for('blog.index') }}" class="clear-link">Clear search</a>
+        {% else %}
+          <h2>Stories</h2>
+        {% endif %}
+      </div>
+
+      <div class="sort-tabs" role="tablist">
+        <a
+          href="{{ url_for('blog.index', sort='latest', q=query_text or None, tag=active_tag.slug if active_tag else None) }}"
+          class="sort-tab {% if sort == 'latest' %}active{% endif %}"
+        >Latest</a>
+        <a
+          href="{{ url_for('blog.index', sort='popular', q=query_text or None, tag=active_tag.slug if active_tag else None) }}"
+          class="sort-tab {% if sort == 'popular' %}active{% endif %}"
+        >Most read</a>
+      </div>
+    </div>
+
+    {% if posts %}
+      <div class="post-list">
+        {% for post in posts %}
+        <article class="post-card">
+          <div class="post-card-body">
+            <div class="post-meta">
+              <a href="{{ url_for('blog.author_profile', username=post.author.username) }}" class="author-chip">
+                <span class="avatar avatar-xs" style="background: {{ post.author.avatar_color }}">{{ post.author.initials }}</span>
+                <span>{{ post.author.display_name }}</span>
+              </a>
+              <span class="meta-dot">·</span>
+              <time datetime="{{ post.created_at.isoformat() }}">{{ post.created_at|datefmt }}</time>
+              <span class="meta-dot">·</span>
+              <span>{{ post.content|reading_time }} min read</span>
+            </div>
+
+            <h3 class="post-card-title">
+              <a href="{{ url_for('blog.post_detail', slug=post.slug) }}">{{ post.title }}</a>
+            </h3>
+
+            {% if post.summary %}
+              <p class="post-card-summary">{{ post.summary }}</p>
+            {% endif %}
+
+            <div class="post-card-footer">
+              <div class="tag-row">
+                {% for tag in post.tags %}
+                  <a href="{{ url_for('blog.index', tag=tag.slug) }}" class="tag-pill">{{ tag.name }}</a>
+                {% endfor %}
+              </div>
+              <div class="post-stats">
+                <span title="Views">👁 {{ post.views }}</span>
+                <span title="Likes">♥ {{ post.like_count }}</span>
+                <span title="Comments">💬 {{ post.comment_count }}</span>
+              </div>
+            </div>
+          </div>
+
+          {% if post.cover_image %}
+          <a href="{{ url_for('blog.post_detail', slug=post.slug) }}" class="post-card-thumb">
+            <img src="{{ post.cover_image }}" alt="{{ post.title }}" loading="lazy">
+          </a>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+
+      {% if pagination.pages > 1 %}
+      <nav class="pagination" aria-label="Pagination">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('blog.index', page=pagination.prev_num, sort=sort, q=query_text or None, tag=active_tag.slug if active_tag else None) }}" class="btn btn-ghost btn-sm">&larr; Newer</a>
+        {% endif %}
+        <span class="page-indicator">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        {% if pagination.has_next %}
+          <a href="{{ url_for('blog.index', page=pagination.next_num, sort=sort, q=query_text or None, tag=active_tag.slug if active_tag else None) }}" class="btn btn-ghost btn-sm">Older &rarr;</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <h3>No stories found</h3>
+        <p>{% if query_text or active_tag %}Try adjusting your search or clearing the topic filter.{% else %}Be the first to publish an article on {{ site_name }}.{% endif %}</p>
+        <a href="{{ url_for('blog.index') }}" class="btn btn-ghost btn-sm">View all stories</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <aside class="feed-sidebar">
+    <div class="sidebar-card">
+      <h3>Explore Topics</h3>
+      {% if popular_tags %}
+        <div class="tag-cloud">
+          {% for tag, count in popular_tags %}
+            <a
+              href="{{ url_for('blog.index', tag=tag.slug) }}"
+              class="tag-pill {% if active_tag and active_tag.id == tag.id %}active{% endif %}"
+            >
+              {{ tag.name }} <span class="tag-count">{{ count }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">Tags appear as authors publish stories.</p>
+      {% endif %}
+    </div>
+
+    {% if not current_user.is_authenticated %}
+    <div class="sidebar-card sidebar-accent">
+      <h3>Try the Demo Account</h3>
+      <p class="muted">Sign in to write posts, bookmark articles, like stories, and leave comments.</p>
+      <div class="demo-creds">
+        <code>elena</code> / <code>password123</code>
+      </div>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm btn-block">Sign in now</a>
+    </div>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}

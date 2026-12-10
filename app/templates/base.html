@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ site_name }} — Editorial Blog Platform{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>
+    (function () {
+      const saved = localStorage.getItem("inkwell-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-left">
+        <a href="{{ url_for('blog.index') }}" class="brand">
+          <span class="brand-mark" aria-hidden="true">I</span>
+          <span class="brand-text">{{ site_name }}</span>
+        </a>
+        <form action="{{ url_for('blog.index') }}" method="get" class="header-search" role="search">
+          <input
+            type="search"
+            name="q"
+            value="{{ query_text|default('') }}"
+            placeholder="Search stories, topics..."
+            aria-label="Search stories"
+          >
+        </form>
+      </div>
+
+      <nav class="header-nav" aria-label="Main navigation">
+        <button type="button" class="icon-btn" id="theme-toggle" title="Toggle light/dark theme" aria-label="Toggle theme">
+          <span class="theme-icon-light">☾</span>
+          <span class="theme-icon-dark">☀</span>
+        </button>
+
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('blog.create_post') }}" class="btn btn-primary btn-sm">Write</a>
+          <a href="{{ url_for('blog.dashboard') }}" class="nav-link">Dashboard</a>
+          <a href="{{ url_for('blog.bookmarks') }}" class="nav-link">Saved</a>
+          <div class="user-menu">
+            <button type="button" class="avatar-btn" id="user-menu-btn" aria-expanded="false" aria-haspopup="true">
+              <span class="avatar avatar-sm" style="background: {{ current_user.avatar_color }}">{{ current_user.initials }}</span>
+            </button>
+            <div class="dropdown-menu" id="user-dropdown" hidden>
+              <div class="dropdown-header">
+                <strong>{{ current_user.display_name }}</strong>
+                <span>@{{ current_user.username }}</span>
+              </div>
+              <a href="{{ url_for('blog.author_profile', username=current_user.username) }}" class="dropdown-item">Profile</a>
+              <a href="{{ url_for('blog.dashboard') }}" class="dropdown-item">My Stories</a>
+              <a href="{{ url_for('blog.bookmarks') }}" class="dropdown-item">Bookmarks</a>
+              <a href="{{ url_for('auth.settings') }}" class="dropdown-item">Settings</a>
+              <div class="dropdown-divider"></div>
+              <form action="{{ url_for('auth.logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="dropdown-item dropdown-danger">Sign out</button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="nav-link">Sign in</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Get started</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container flash-stack" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">
+              <span>{{ message }}</span>
+              <button type="button" class="flash-close" aria-label="Dismiss">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>{{ site_name }}</strong> — Thoughtful writing on code, design, and craft.
+      </div>
+      <div class="footer-links">
+        <a href="{{ url_for('blog.index') }}">Home</a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('blog.create_post') }}">Write</a>
+          <a href="{{ url_for('blog.dashboard') }}">Dashboard</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">Sign in</a>
+          <a href="{{ url_for('auth.register') }}">Create account</a>
+        {% endif %}
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

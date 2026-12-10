@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit Story{% else %}Write a Story{% endif %} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="container-narrow editor-page">
+  <div class="editor-header">
+    <h1>{% if mode == 'edit' %}Edit Story{% else %}Write a New Story{% endif %}</h1>
+    <p class="muted">Supports Markdown headings, lists, links, blockquotes, and fenced code blocks.</p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="editor-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label for="title">Title</label>
+      <input
+        type="text"
+        id="title"
+        name="title"
+        value="{{ form_data.get('title', '') }}"
+        placeholder="An unmistakable headline..."
+        required
+        maxlength="180"
+        class="input-title"
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="summary">Subtitle / Summary <span class="muted">(optional)</span></label>
+      <input
+        type="text"
+        id="summary"
+        name="summary"
+        value="{{ form_data.get('summary', '') }}"
+        placeholder="A concise one-line summary for the feed..."
+        maxlength="320"
+      >
+    </div>
+
+    <div class="form-row-2">
+      <div class="form-group">
+        <label for="tags">Topics <span class="muted">(comma-separated, up to 6)</span></label>
+        <input
+          type="text"
+          id="tags"
+          name="tags"
+          value="{{ form_data.get('tags', '') }}"
+          placeholder="Python, Flask, Architecture"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="cover_image">Cover Image URL <span class="muted">(optional)</span></label>
+        <input
+          type="text"
+          id="cover_image"
+          name="cover_image"
+          value="{{ form_data.get('cover_image', '') }}"
+          placeholder="https://example.com/cover.jpg"
+        >
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="cover_file">Or Upload Cover Image <span class="muted">(PNG, JPG, WebP, max 4 MB)</span></label>
+      <input type="file" id="cover_file" name="cover_file" accept=".png,.jpg,.jpeg,.gif,.webp">
+    </div>
+
+    <div class="form-group">
+      <div class="editor-tabs">
+        <label for="content">Content (Markdown)</label>
+        <div class="tab-buttons">
+          <button type="button" class="tab-btn active" id="tab-write">Write</button>
+          <button type="button" class="tab-btn" id="tab-preview">Preview</button>
+        </div>
+      </div>
+
+      <textarea
+        id="content"
+        name="content"
+        rows="16"
+        placeholder="# Start writing your story...&#10;&#10;Share your ideas using **Markdown**."
+        required
+      >{{ form_data.get('content', '') }}</textarea>
+
+      <div id="markdown-preview" class="markdown-preview prose" hidden></div>
+    </div>
+
+    <div class="editor-actions">
+      <a href="{{ url_for('blog.dashboard') }}" class="btn btn-ghost">Cancel</a>
+      <div class="editor-submit-group">
+        <button type="submit" name="action" value="draft" class="btn btn-ghost">Save as Draft</button>
+        <button type="submit" name="action" value="publish" class="btn btn-primary">
+          {% if mode == 'edit' and post and post.is_published %}Update Story{% else %}Publish Story{% endif %}
+        </button>
+      </div>
+    </div>
+  </form>
+</section>
+{% endblock %}

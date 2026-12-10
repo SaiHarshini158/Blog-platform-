@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Account Settings — {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="container-narrow settings-page">
+  <div class="page-header">
+    <div>
+      <h1>Account Settings</h1>
+      <p class="muted">Customize your public author profile and security settings.</p>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <h2>Profile Details</h2>
+    <form method="post" class="settings-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="profile">
+
+      <div class="form-group">
+        <label for="display_name">Display Name</label>
+        <input type="text" id="display_name" name="display_name" value="{{ current_user.display_name }}" required maxlength="80">
+      </div>
+
+      <div class="form-group">
+        <label for="bio">Bio <span class="muted">(max 500 characters)</span></label>
+        <textarea id="bio" name="bio" rows="3" maxlength="500">{{ current_user.bio }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Avatar Color</label>
+        <div class="color-swatches">
+          {% for color in palette %}
+            <label class="swatch-option">
+              <input type="radio" name="avatar_color" value="{{ color }}" {% if current_user.avatar_color == color %}checked{% endif %}>
+              <span class="swatch-circle" style="background: {{ color }}"></span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-sm">Save profile</button>
+    </form>
+  </div>
+
+  <div class="settings-card">
+    <h2>Change Password</h2>
+    <form method="post" class="settings-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="password">
+
+      <div class="form-group">
+        <label for="current_password">Current Password</label>
+        <input type="password" id="current_password" name="current_password" required>
+      </div>
+
+      <div class="form-group">
+        <label for="new_password">New Password <span class="muted">(min 8 chars)</span></label>
+        <input type="password" id="new_password" name="new_password" required minlength="8">
+      </div>
+
+      <div class="form-group">
+        <label for="confirm_password">Confirm New Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" required minlength="8">
+      </div>
+
+      <button type="submit" class="btn btn-ghost btn-sm">Update password</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<article class="article-shell">
+  <header class="article-header container-narrow">
+    {% if not post.is_published %}
+      <div class="draft-banner">
+        <strong>Draft Preview</strong> — Only you can see this article until you publish it.
+      </div>
+    {% endif %}
+
+    {% if post.tags %}
+      <div class="tag-row">
+        {% for tag in post.tags %}
+          <a href="{{ url_for('blog.index', tag=tag.slug) }}" class="tag-pill">{{ tag.name }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <h1 class="article-title">{{ post.title }}</h1>
+
+    {% if post.summary %}
+      <p class="article-lead">{{ post.summary }}</p>
+    {% endif %}
+
+    <div class="article-byline">
+      <div class="byline-author">
+        <a href="{{ url_for('blog.author_profile', username=post.author.username) }}" class="avatar avatar-md" style="background: {{ post.author.avatar_color }}">{{ post.author.initials }}</a>
+        <div>
+          <a href="{{ url_for('blog.author_profile', username=post.author.username) }}" class="byline-name">{{ post.author.display_name }}</a>
+          <div class="byline-meta">
+            <time datetime="{{ post.created_at.isoformat() }}">{{ post.created_at|datefmt }}</time>
+            <span>·</span>
+            <span>{{ reading_time }} min read</span>
+            <span>·</span>
+            <span>{{ post.views }} views</span>
+          </div>
+        </div>
+      </div>
+
+      {% if current_user.is_authenticated and current_user.id == post.author_id %}
+        <div class="author-actions">
+          <a href="{{ url_for('blog.edit_post', slug=post.slug) }}" class="btn btn-ghost btn-sm">Edit</a>
+          <form action="{{ url_for('blog.delete_post', slug=post.slug) }}" method="post" onsubmit="return confirm('Delete this article permanently?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger-ghost btn-sm">Delete</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if post.cover_image %}
+  <figure class="article-cover container-medium">
+    <img src="{{ post.cover_image }}" alt="{{ post.title }}">
+  </figure>
+  {% endif %}
+
+  <div class="article-body prose container-narrow">
+    {{ post.content|markdown }}
+  </div>
+
+  {% if post.is_published %}
+  <div class="article-actions container-narrow">
+    <div class="action-group">
+      {% if current_user.is_authenticated %}
+        <form action="{{ url_for('blog.toggle_like', slug=post.slug) }}" method="post" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button
+            type="submit"
+            class="action-pill js-like-btn {% if liked %}active{% endif %}"
+            data-slug="{{ post.slug }}"
+            aria-pressed="{{ 'true' if liked else 'false' }}"
+          >
+            <span class="action-icon">♥</span>
+            <span class="js-like-count">{{ post.like_count }}</span>
+            <span>Like</span>
+          </button>
+        </form>
+        <form action="{{ url_for('blog.toggle_bookmark', slug=post.slug) }}" method="post" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button
+            type="submit"
+            class="action-pill js-bookmark-btn {% if bookmarked %}active{% endif %}"
+            data-slug="{{ post.slug }}"
+            aria-pressed="{{ 'true' if bookmarked else 'false' }}"
+          >
+            <span class="action-icon">🔖</span>
+            <span class="js-bookmark-label">{% if bookmarked %}Saved{% else %}Save{% endif %}</span>
+          </button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.login', next=request.path) }}" class="action-pill">
+          <span class="action-icon">♥</span>
+          <span>{{ post.like_count }}</span>
+          <span>Sign in to like</span>
+        </a>
+      {% endif %}
+    </div>
+
+    <a href="#comments" class="action-pill">
+      <span>💬</span>
+      <span>{{ post.comment_count }} comments</span>
+    </a>
+  </div>
+  {% endif %}
+
+  <section class="author-box container-narrow">
+    <a href="{{ url_for('blog.author_profile', username=post.author.username) }}" class="avatar avatar-lg" style="background: {{ post.author.avatar_color }}">{{ post.author.initials }}</a>
+    <div>
+      <span class="eyebrow">Written by</span>
+      <h3><a href="{{ url_for('blog.author_profile', username=post.author.username) }}">{{ post.author.display_name }}</a></h3>
+      <p class="muted">{{ post.author.bio or "Writer on " + site_name + "." }}</p>
+    </div>
+  </section>
+
+  {% if related_posts %}
+  <section class="related-section container-narrow">
+    <h3>More in these topics</h3>
+    <div class="related-grid">
+      {% for rel in related_posts %}
+        <a href="{{ url_for('blog.post_detail', slug=rel.slug) }}" class="related-card">
+          <h4>{{ rel.title }}</h4>
+          <span class="muted">{{ rel.author.display_name }} · {{ rel.created_at|datefmt }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="comments-section container-narrow" id="comments">
+    <h3>Responses ({{ post.comment_count }})</h3>
+
+    {% if current_user.is_authenticated %}
+      <form action="{{ url_for('blog.add_comment', slug=post.slug) }}" method="post" class="comment-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <textarea name="body" rows="3" placeholder="Share a thoughtful response..." required maxlength="2000"></textarea>
+        <div class="comment-form-footer">
+          <button type="submit" class="btn btn-primary btn-sm">Post response</button>
+        </div>
+      </form>
+    {% else %}
+      <div class="comment-signin">
+        <a href="{{ url_for('auth.login', next=request.path) }}">Sign in</a> or <a href="{{ url_for('auth.register') }}">create an account</a> to join the discussion.
+      </div>
+    {% endif %}
+
+    <div class="comment-list">
+      {% for comment in post.comments %}
+        <div class="comment-card" id="comment-{{ comment.id }}">
+          <div class="comment-header">
+            <a href="{{ url_for('blog.author_profile', username=comment.author.username) }}" class="author-chip">
+              <span class="avatar avatar-xs" style="background: {{ comment.author.avatar_color }}">{{ comment.author.initials }}</span>
+              <strong>{{ comment.author.display_name }}</strong>
+            </a>
+            <div class="comment-meta">
+              <time datetime="{{ comment.created_at.isoformat() }}">{{ comment.created_at|datefmt }}</time>
+              {% if current_user.is_authenticated and (current_user.id == comment.author_id or current_user.id == post.author_id) %}
+                <form action="{{ url_for('blog.delete_comment', comment_id=comment.id) }}" method="post" class="inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="text-danger-btn">Delete</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+          <p class="comment-body">{{ comment.body }}</p>
+        </div>
+      {% else %}
+        <p class="muted">No responses yet. Start the conversation above.</p>
+      {% endfor %}
+    </div>
+  </section>
+</article>
+{% endblock %}

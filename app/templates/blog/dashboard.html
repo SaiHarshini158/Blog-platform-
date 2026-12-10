@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="container dashboard-page">
+  <div class="page-header">
+    <div>
+      <h1>Writer Dashboard</h1>
+      <p class="muted">Manage your drafts, published stories, and reader engagement.</p>
+    </div>
+    <a href="{{ url_for('blog.create_post') }}" class="btn btn-primary">Write a story</a>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-label">Published</span>
+      <strong class="stat-value">{{ stats.published_count }}</strong>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Drafts</span>
+      <strong class="stat-value">{{ stats.draft_count }}</strong>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Total Views</span>
+      <strong class="stat-value">{{ stats.total_views }}</strong>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Total Likes</span>
+      <strong class="stat-value">{{ stats.total_likes }}</strong>
+    </div>
+  </div>
+
+  <div class="dashboard-section">
+    <h2>Drafts ({{ draft_posts|length }})</h2>
+    {% if draft_posts %}
+      <div class="dashboard-list">
+        {% for post in draft_posts %}
+          <div class="dashboard-row">
+            <div class="dashboard-row-main">
+              <span class="badge badge-draft">Draft</span>
+              <a href="{{ url_for('blog.post_detail', slug=post.slug) }}" class="dashboard-title">{{ post.title }}</a>
+              <span class="muted">Updated {{ post.updated_at|datefmt }}</span>
+            </div>
+            <div class="dashboard-row-actions">
+              <a href="{{ url_for('blog.edit_post', slug=post.slug) }}" class="btn btn-ghost btn-sm">Edit</a>
+              <form action="{{ url_for('blog.delete_post', slug=post.slug) }}" method="post" onsubmit="return confirm('Delete this draft?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger-ghost btn-sm">Delete</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No drafts right now.</p>
+    {% endif %}
+  </div>
+
+  <div class="dashboard-section">
+    <h2>Published Stories ({{ published_posts|length }})</h2>
+    {% if published_posts %}
+      <div class="dashboard-list">
+        {% for post in published_posts %}
+          <div class="dashboard-row">
+            <div class="dashboard-row-main">
+              <span class="badge badge-published">Published</span>
+              <a href="{{ url_for('blog.post_detail', slug=post.slug) }}" class="dashboard-title">{{ post.title }}</a>
+              <span class="muted">{{ post.created_at|datefmt }} · 👁 {{ post.views }} · ♥ {{ post.like_count }} · 💬 {{ post.comment_count }}</span>
+            </div>
+            <div class="dashboard-row-actions">
+              <a href="{{ url_for('blog.post_detail', slug=post.slug) }}" class="btn btn-ghost btn-sm">View</a>
+              <a href="{{ url_for('blog.edit_post', slug=post.slug) }}" class="btn btn-ghost btn-sm">Edit</a>
+              <form action="{{ url_for('blog.delete_post', slug=post.slug) }}" method="post" onsubmit="return confirm('Delete this published story?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger-ghost btn-sm">Delete</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No published stories yet</h3>
+        <p>Start writing your first article and share it with the community.</p>
+        <a href="{{ url_for('blog.create_post') }}" class="btn btn-primary btn-sm">Write your first story</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
